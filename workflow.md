@@ -138,6 +138,7 @@ flowchart LR
 - **做什么**：`uv init`，Python 3.11；按 `Claude.md` 第 2 节建立 `src/llmobs/` 目录；配置 ruff 和 pytest。
 - **产出**：`pyproject.toml`、目录结构、`make test`。
 - **验收**：`make test` 能运行（哪怕只有一个空测试）。
+- **结果（2026-11-20 完成）**：用 Homebrew 安装 uv 0.13.9，uv 管理的 Python 3.11.18（`.python-version` 固定 3.11，不依赖 anaconda）；`pyproject.toml` 采用 src 布局（hatchling），dev 依赖 pytest 9.2、ruff 0.17；建立 `src/llmobs/` 下 instrumentation / agent / simulator / batch / eval / dashboard 六个子包。`make test` 7 项通过（版本号 + 6 个子包可导入），`make lint` 通过。Makefile 只在末尾追加 `test`、`lint` 两个命令，未改动已有内容。运行时依赖留到 T06 再加。
 
 #### T06 事件 schema 与异步 producer `P0 · 1 天 · T05`
 - **做什么**：`instrumentation/schema.py` 定义事件 dataclass、默认值、校验、`latency_ms` 计算、prompt hash；`instrumentation/producer.py` 实现 `emit()`，key 用 `trace_id`，发送失败只记日志。
@@ -360,7 +361,7 @@ git push         # 推送当天进度
 | T02 | docker-compose 与 Makefile | P0 | 0.5 | ✅ |
 | T03 | Flink 与 Spark 镜像 | P0 | 0.5 | ✅ |
 | T04 | Paimon 冒烟测试 | P0 | 0.5 | ✅ |
-| T05 | Python 项目骨架 | P0 | 0.5 | ⬜ |
+| T05 | Python 项目骨架 | P0 | 0.5 | ✅ |
 | T06 | 事件 schema 与 producer | P0 | 1 | ⬜ |
 | T07 | Flink 源表与 ODS | P0 | 1 | ⬜ |
 | T08 | 最小模拟器 + DWD | P0 | 1 | ⬜ |

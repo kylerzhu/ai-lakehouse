@@ -69,3 +69,14 @@ spark-version: ## 检查 Spark 容器能否启动（按需运行，结束后自�
 	$(COMPOSE) --profile batch run --rm --no-deps spark /opt/spark/bin/spark-submit --version
 
 .PHONY: help env build up down clean status stats logs topics check-jars spark-version flink-sql spark-sql smoke
+
+# ---------------------------------------------------------------- Python
+
+test: ## 运行单元测试（uv 虚拟环境，Python 3.11）
+	uv run pytest
+
+lint: ## ruff 检查与格式检查
+	uv run ruff check src tests
+	uv run ruff format --check src tests
+
+.PHONY: test lint
