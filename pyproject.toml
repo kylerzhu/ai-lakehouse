@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "LLM 调用可观测性与评测平台：埋点、模拟器、批处理、评测、看板"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
-dependencies = []  # 运行时依赖随各任务加入（T06 起：confluent-kafka 等）
+dependencies = [
+    "confluent-kafka>=2.6",
+]  # 运行时依赖随各任务加入（T06 起：confluent-kafka 等）
 
 [dependency-groups]
 dev = [

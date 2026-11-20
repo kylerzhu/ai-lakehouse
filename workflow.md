@@ -144,6 +144,12 @@ flowchart LR
 - **做什么**：`instrumentation/schema.py` 定义事件 dataclass、默认值、校验、`latency_ms` 计算、prompt hash；`instrumentation/producer.py` 实现 `emit()`，key 用 `trace_id`，发送失败只记日志。
 - **产出**：两个模块及单元测试。
 - **验收**：单元测试覆盖：缺必填字段时拒绝；Kafka 不可用时 `emit()` 不抛异常；序列化后的 JSON 与 `Claude.md` 第 3 节一致。
+- **结果（2026-11-20 完成）**：`make test` 54 项全部通过，`make lint` 通过。
+  - `schema.py`：`build_event()` 是唯一入口，输出字段与顺序和 `Claude.md` 第 3 节完全一致（有测试逐项比对）。时间戳接受 epoch 秒、datetime、ISO 字符串，统一输出毫秒精度、Z 结尾；`latency_ms` 由截断到毫秒后的时间戳计算，与序列化结果严格一致；`retry_count` 自动等于 `attempt - 1`；`messages` 只用来算 `prompt_hash`，`user_id` 只用来算 `user_id_hash`，原文不进事件。共 23 种非法输入会被拒绝，包括缺必填字段、枚举值非法、`ts_end` 早于 `ts_start`、失败却没有 `error_type`、llm span 缺 model、tool span 缺 tool_name、未知字段（例如 `cost_usd`，成本不进事件）。
+  - `producer.py`：`emit()` 永不抛异常（事件非法、produce 出错、producer 创建失败、flush 出错都只记日志），返回值表示是否进入发送队列；key 为 `trace_id`；producer 懒加载，地址读 `KAFKA_BOOTSTRAP`；`stats()` 统计 queued / delivered / delivery_failed / rejected / produce_failed，供后面的模拟器和压测使用；atexit 时兜底 flush。
+  - Kafka 不可用：真实 producer 指向没人监听的端口，`emit()` 0.5 秒内返回，投递失败只计数。真实 Kafka 往返：事件写入 `llm.calls.raw`，再从各分区末尾读回同一条，检查通过（Kafka 未启动时这项测试会自动跳过）。
+  - 新增依赖 `confluent-kafka` 2.16.2。
+- **发现的问题**：① 本机 `localhost` 会先解析成 `::1`，而端口只绑定了 IPv4，所以 producer 设置 `broker.address.family=v4`。② **Kafka 数据没有落到数据卷**：broker 实际写在容器内的 `/tmp/kafka-logs`，因为没有设置 `KAFKA_LOG_DIRS`；容器重建后 topic 全部丢失，这次靠重新执行 `make topics` 恢复。修复要改 T02 的 docker-compose.yml，待确认。
 
 #### T07 Flink Kafka 源表与 ODS `P0 · 1 天 · T04`
 - **做什么**：Kafka 源表（含 `proc_time` 和 30 秒 watermark），ODS append 表，作业提交脚本（`envsubst` 替换占位符）。
@@ -362,7 +368,7 @@ git push         # 推送当天进度
 | T03 | Flink 与 Spark 镜像 | P0 | 0.5 | ✅ |
 | T04 | Paimon 冒烟测试 | P0 | 0.5 | ✅ |
 | T05 | Python 项目骨架 | P0 | 0.5 | ✅ |
-| T06 | 事件 schema 与 producer | P0 | 1 | ⬜ |
+| T06 | 事件 schema 与 producer | P0 | 1 | ✅ |
 | T07 | Flink 源表与 ODS | P0 | 1 | ⬜ |
 | T08 | 最小模拟器 + DWD | P0 | 1 | ⬜ |
 | T09 | 价格维表与成本计算 | P0 | 1 | ⬜ |
