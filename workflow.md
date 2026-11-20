@@ -114,6 +114,7 @@ flowchart LR
 - **产出**：`docker-compose.yml`、`.env.example`、`Makefile`（`up` / `down` / `clean` / `status` / `logs` / `topics`）。
 - **验收**：`make up` 后 `make status` 显示所有常驻服务 healthy；`docker stats` 总内存低于 3.5GB。
 - **结果（2026-11-19 完成）**：四个常驻服务全部 healthy；空闲时实际内存合计约 0.95GB（JobManager 287MB、TaskManager 341MB、Kafka 303MB、Postgres 22MB）。宿主机能访问 `localhost:9094`；两个 topic 已创建；Flink 1.20.5 有 1 个 TaskManager、2 个 slot；Flink（uid 9999）和 Spark（指定 uid 9999）都能写入共享的 `/data/paimon`；Spark 3.5.9 容器按需启动正常。所有端口只监听 127.0.0.1。
+- **后续修复（2026-11-20，T06 中发现，经用户批准）**：原配置没有设置 `KAFKA_LOG_DIRS`，broker 实际写在容器内的 `/tmp/kafka-logs`，`kafka-data` 卷一直是空的，容器重建后 topic 和消息全部丢失。加上 `KAFKA_LOG_DIRS: /var/lib/kafka/data` 之后验证：先写入 1 条消息，再用 `--force-recreate` 重建 Kafka 容器（容器 ID 变了），消息数仍为 1，两个 topic 都还在。
 - **与原计划的差异**：宿主机 5432 端口已被本机 PostgreSQL 占用，容器的 Postgres 映射到 **5433**。新增 `volume-init` 一次性容器，把共享卷的所有者设为 uid 9999，解决 Flink 和 Spark 用户不同导致无法写入对方目录的问题。
 
 #### T03 构建 Flink 与 Spark 镜像 `P0 · 0.5 天 · T02`
@@ -149,7 +150,7 @@ flowchart LR
   - `producer.py`：`emit()` 永不抛异常（事件非法、produce 出错、producer 创建失败、flush 出错都只记日志），返回值表示是否进入发送队列；key 为 `trace_id`；producer 懒加载，地址读 `KAFKA_BOOTSTRAP`；`stats()` 统计 queued / delivered / delivery_failed / rejected / produce_failed，供后面的模拟器和压测使用；atexit 时兜底 flush。
   - Kafka 不可用：真实 producer 指向没人监听的端口，`emit()` 0.5 秒内返回，投递失败只计数。真实 Kafka 往返：事件写入 `llm.calls.raw`，再从各分区末尾读回同一条，检查通过（Kafka 未启动时这项测试会自动跳过）。
   - 新增依赖 `confluent-kafka` 2.16.2。
-- **发现的问题**：① 本机 `localhost` 会先解析成 `::1`，而端口只绑定了 IPv4，所以 producer 设置 `broker.address.family=v4`。② **Kafka 数据没有落到数据卷**：broker 实际写在容器内的 `/tmp/kafka-logs`，因为没有设置 `KAFKA_LOG_DIRS`；容器重建后 topic 全部丢失，这次靠重新执行 `make topics` 恢复。修复要改 T02 的 docker-compose.yml，待确认。
+- **发现的问题**：① 本机 `localhost` 会先解析成 `::1`，而端口只绑定了 IPv4，所以 producer 设置 `broker.address.family=v4`。② **Kafka 数据没有落到数据卷**：broker 实际写在容器内的 `/tmp/kafka-logs`，因为没有设置 `KAFKA_LOG_DIRS`；容器重建后 topic 全部丢失。经用户批准，在 docker-compose.yml 中加了 `KAFKA_LOG_DIRS: /var/lib/kafka/data`（见 T02 的"后续修复"）。
 
 #### T07 Flink Kafka 源表与 ODS `P0 · 1 天 · T04`
 - **做什么**：Kafka 源表（含 `proc_time` 和 30 秒 watermark），ODS append 表，作业提交脚本（`envsubst` 替换占位符）。
