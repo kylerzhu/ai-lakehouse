@@ -550,7 +550,7 @@ spark.sql.shuffle.partitions        4
 
 ### 8.1 trace 粒度汇总（`dws_trace_1d.py`）
 
-运行时机：D+1 日凌晨处理 D 日。**跨天 trace 的处理**：读取 D 与 D+1 两个分区，只保留开始时间落在 D 日的 trace，避免一个任务被切成两半。
+运行时机：D+1 日凌晨处理 D 日。**跨天 trace 的处理**：读取 D-1、D、D+1 三个分区，只保留开始时间落在 D 日的 trace，避免一个任务被切成两半，也避免把 D-1 日跨天 trace 的后半段误认为新任务（T16 修正，实际实现见 `batch/dws_trace_1d.py`）。
 
 ```sql
 INSERT OVERWRITE paimon.ops.dws_llm_trace_1d PARTITION (dt = '${dt}')
@@ -576,7 +576,7 @@ FROM (
          ROW_NUMBER() OVER (PARTITION BY trace_id ORDER BY ts_start, span_id) AS step_no,
          MIN(ts_start) OVER (PARTITION BY trace_id)                           AS trace_start
   FROM paimon.ops.dwd_llm_call
-  WHERE dt IN ('${dt}', '${dt_next}')
+  WHERE dt IN ('${dt_prev}', '${dt}', '${dt_next}')
 ) t
 WHERE DATE_FORMAT(trace_start, 'yyyy-MM-dd') = '${dt}'
 GROUP BY trace_id;
@@ -587,7 +587,7 @@ GROUP BY trace_id;
 
 ### 8.2 天级精确汇总（`dws_feature_1d.py`）
 
-按 `dt × feature × model × prompt_version` 汇总：调用数、成本、token、失败率、重试成本占比、缓存命中率（`SUM(cached_tokens)/SUM(input_tokens)`），以及 `percentile_approx(latency_ms, array(0.5, 0.95, 0.99))`。
+按 `dt × feature × model × prompt_version` 汇总：调用数、成本、token、失败率、重试成本占比、缓存命中率（`SUM(cached_tokens)/SUM(input_tokens)`），以及 p50 / p95 / p99 延迟（用精确的 `percentile`：数据量小，且 `percentile_approx` 的结果会随读取顺序变化，重跑不一定一致）。
 
 ### 8.3 重算历史成本（`reprice.py`）
 
