@@ -165,3 +165,10 @@ def test_run_sql_limits_rows_and_time(sink, db):
 def test_unknown_prompt_version():
     with pytest.raises(ValueError, match="v1"):
         agent_run.load_prompt("nope")
+
+
+def test_model_alias_is_recorded_as_real_model(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "k")
+    monkeypatch.setenv("LLM_BASE_URL", "http://x/v1")
+    monkeypatch.setenv("LLM_MODEL", "deepseek-chat")
+    assert agent_run.make_client().model == "deepseek-flash"

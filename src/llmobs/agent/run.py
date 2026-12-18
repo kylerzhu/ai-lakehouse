@@ -25,6 +25,8 @@ from .tools import TOOL_SPECS, Database, make_tools
 MAX_STEPS = 6
 PROMPT_DIR = Path(__file__).parent / "prompts"
 DB_DIR = Path(os.environ.get("LLMOBS_DB_DIR", "data/db"))
+# 官方接口仍接受旧名，但实际返回 deepseek-flash；按旧名记录会用错价格
+MODEL_ALIASES = {"deepseek-chat": "deepseek-flash"}
 log = logging.getLogger(__name__)
 
 
@@ -54,8 +56,11 @@ def db_path(db_id: str) -> Path:
 def make_client() -> ObservedLLMClient:
     if not os.environ.get("LLM_API_KEY"):
         sys.exit("请先在 .env 中填写 LLM_API_KEY")
+    model = os.environ["LLM_MODEL"]
     return ObservedLLMClient(
-        os.environ["LLM_MODEL"], base_url=os.environ["LLM_BASE_URL"], api_key=os.environ["LLM_API_KEY"]
+        MODEL_ALIASES.get(model, model),
+        base_url=os.environ["LLM_BASE_URL"],
+        api_key=os.environ["LLM_API_KEY"],
     )
 
 

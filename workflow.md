@@ -279,6 +279,12 @@ flowchart LR
 - **做什么**：从 Spider 或 BIRD 选 2 到 3 个 SQLite 数据库；实现 `list_tables`、`describe_table`、`run_sql`（只读）三个工具；function calling 循环，最多 6 步；提示词 `v1.md`。
 - **产出**：`agent/`、`make agent Q="..."`。
 - **验收**：10 个问题中能正确回答大部分；每次运行在 DWD 中产生 `source=agent` 的完整 trace。
+- **结果**：`make verify-t21` 7 项全部通过，单元测试 129 个通过。用 `deepseek-flash`（关闭思考模式）和 BIRD 的 `superhero`、`student_club`、`formula_1` 三个数据库，按固定随机种子抽两组、每组 10 题，分别答对 8 题和 7 题。20 个 trace 共 169 个 span 全部入湖，span 树没有断链，成本共 $0.0064。
+- **判对口径**：回答包含标准结果的全部值即算对。最初只按 SQL 执行结果严格比对，第一组只有 4/10（两组最终为 4/10 和 3/10），多数是 SQL 多查了几列、但回答正确。因此改了口径，并加入第二组没看过的题来确认。"包含"这个口径偏宽松，发现不了多说的内容。
+- **留给 v2 提示词**：v1 没有要求 SQL 只返回问题所问的列，这是严格口径得分低的主要原因，v1 保持不改，作为 T24 版本对比的基线。另有几题的标准 SQL 本身有争议（例如用进站表回答最快圈速）。
+- **模型名**：官方接口仍接受 `deepseek-chat`，但实际返回 `deepseek-flash`，按旧名记录会用错价格，所以 Agent 会换算成实际名称。
+- **已知限制**：超出步数时会补一个失败的 `step_limit` span，`has_failure` 能反映出来；但 T16 的 `final_success` 只看最后一次 llm 调用，这类任务仍会算作成功。
+- **数据准备**：下载 `dev.zip` 到 `data/raw/bird/` 后执行 `make prepare-db`。
 
 #### T22 准备评测集 `P1 · 0.5 天 · 无（随时可做）`
 - **做什么**：从 Spider / BIRD 中抽取与 T21 数据库对应的 100 到 200 条问题和标准 SQL，统一为 JSONL；另选 50 条留作人工标注。
@@ -427,7 +433,7 @@ git push         # 推送当天进度
 | T18 | 导出 ADS | P0 | 0.5 | ✅ |
 | T19 | 历史成本重算 | P1 | 0.5 | ✅ |
 | T20 | 完整埋点封装 | P1 | 1 | ✅ |
-| T21 | text-to-SQL Agent | P1 | 1 | ⬜ |
+| T21 | text-to-SQL Agent | P1 | 1 | ✅ |
 | T22 | 评测集准备 | P1 | 0.5 | ⬜ |
 | T23 | 评测执行 | P1 | 1 | ⬜ |
 | T24 | 版本回归 diff | P1 | 0.5 | ⬜ |
