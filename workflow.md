@@ -231,6 +231,8 @@ flowchart LR
 - **做什么**：PySpark 作业模板（SparkSession、Paimon catalog、参数 `--dt`）；`make batch DT=...` 用 `docker compose run --rm` 运行。
 - **产出**：`batch/common.py`、Makefile 命令。
 - **验收**：作业能读取 DWD 某一天的数据并打印行数，退出后容器自动删除。
+- **结果（2026-12-18 完成）**：`make verify-t15` 3 项全部通过：Spark 读到 2026-12-18 的 315653 行、65937 个 trace，与 Flink 查询一致；没有数据的日期返回失败，避免用空结果覆盖已有数据；没有残留容器。
+- **实现说明**：入口是 `batch/run.py`，多个作业在同一个 SparkSession 里依次执行，只启动一次 JVM。每个作业是一个提供 `run(spark, dt)` 的模块，后续任务在自己的 `mk/*.mk` 里用 `BATCH_JOBS +=` 追加。Spark 镜像里是 Python 3.10，批作业不能 import 依赖 3.11 的模块（如 `schema.py`）。
 
 #### T16 trace 粒度汇总 `P0 · 1 天 · T15`
 - **做什么**：实现 `dws_llm_trace_1d`，包括跨天 trace 的处理、`MIN_BY` 修正后的 `first_fail_type`、`final_success` 列。
@@ -406,7 +408,7 @@ git push         # 推送当天进度
 | T12 | 分钟级聚合 | P0 | 1 | ✅ |
 | T13 | 告警规则 | P0 | 1 | ✅ |
 | T14 | 告警验证 | P1 | 0.5 | ✅ |
-| T15 | Spark 作业框架 | P0 | 0.5 | ⬜ |
+| T15 | Spark 作业框架 | P0 | 0.5 | ✅ |
 | T16 | trace 粒度汇总 | P0 | 1 | ⬜ |
 | T17 | 天级精确汇总 | P1 | 0.5 | ⬜ |
 | T18 | 导出 ADS | P0 | 0.5 | ⬜ |
