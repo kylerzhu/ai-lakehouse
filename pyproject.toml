@@ -8,6 +8,7 @@ dependencies = [
     "confluent-kafka>=2.6",
     "openai>=3.73.0",
     "psycopg[binary]>=3.3.10",
+    "streamlit>=1.68.0",
 ]  # 运行时依赖随各任务加入（T06 起：confluent-kafka 等）
 
 [dependency-groups]
