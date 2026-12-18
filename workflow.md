@@ -246,6 +246,7 @@ flowchart LR
 - **做什么**：`dws_llm_feature_1d`，含 p50 / p95 / p99、重试成本占比、缓存命中率，维度包括 `prompt_version`。
 - **产出**：`batch/dws_feature_1d.py`。
 - **验收**：与 DWD 直接聚合的结果一致；重跑幂等。
+- **结果（2026-12-18 完成）**：`make verify-t17` 3 项全部通过：取 2026-12-16 的 19712 条 DWD 明细，用 Python 独立计算 11 个维度组合的 15 个指标，与 Spark 结果逐列一致，成本精确到 8 位小数；连续跑两次校验和相同。分位数用精确的 `percentile`，不用 `percentile_approx`。
 
 #### T18 导出 ADS 到 Postgres `P0 · 0.5 天 · T16, T17`
 - **做什么**：按 dt 先删后写的方式导出 `ads_cost_daily`、`ads_trace_daily`。
@@ -413,7 +414,7 @@ git push         # 推送当天进度
 | T14 | 告警验证 | P1 | 0.5 | ✅ |
 | T15 | Spark 作业框架 | P0 | 0.5 | ✅ |
 | T16 | trace 粒度汇总 | P0 | 1 | ✅ |
-| T17 | 天级精确汇总 | P1 | 0.5 | ⬜ |
+| T17 | 天级精确汇总 | P1 | 0.5 | ✅ |
 | T18 | 导出 ADS | P0 | 0.5 | ⬜ |
 | T19 | 历史成本重算 | P1 | 0.5 | ⬜ |
 | T20 | 完整埋点封装 | P1 | 1 | ⬜ |
