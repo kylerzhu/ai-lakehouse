@@ -527,6 +527,8 @@ BEGIN
 END;
 ```
 
+> 实际实现（T13、T14）：告警使用 1 分钟滑动窗口、每 20 秒计算一次；基线扣除当前点；比例和延迟规则要求至少 50 次调用。见 `job/ddl/60_alert.sql`、`65_alert_sliding.sql`、`job/insert/60_alert.sql`。
+
 注意：
 - 基线窗口包含当前分钟，会略微拉高均值；倍数阈值已足够宽，可接受。调试时可改为 `ROWS BETWEEN 60 PRECEDING AND 1 PRECEDING`。
 - **退路**：如果 OVER 窗口在你的 Flink 版本上调试困难，改为 Flink 只把 `dws_llm_feature_1min` 同步写入 Postgres，告警由一个 Python 进程每分钟查询判断。README 里说明这个取舍。
