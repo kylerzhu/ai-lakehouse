@@ -326,7 +326,7 @@ def emit(**fields):
 - **feature 画像**（`profiles.py`）：至少 3 个 feature，例如 `text_to_sql`、`report_generation`、`customer_support`，各自有步数分布（3 到 8 步）、llm/tool 比例、token 分布（对数正态，参数用公开 trace 校准）、延迟分布、基础失败率。
 - **时间戳**：按 trace 内 span 依次生成，父子关系合理。
 - **两种模式**：
-  - `backfill --days 30 --qps 50`：生成历史数据，`ts` 落在过去，用于批处理与看板。
+  - `backfill --days 30 --events-per-day 20000`：生成历史数据，`ts` 落在过去，用于批处理与看板。
   - `live --qps 20`：实时生成，用于 Flink 与告警。
 - **异常注入**（`anomalies.py`，命令行开关）：
 
@@ -729,7 +729,7 @@ make down            停止所有服务（数据保留）
 make clean           停止并删除数据卷
 make topics          创建 llm.calls.raw / llm.calls.payload
 make flink-submit    提交 Flink SQL 作业
-make sim-backfill    DAYS=30 QPS=50 回灌历史
+make sim-backfill    DAYS=30 PER_DAY=20000 回灌历史
 make sim-live        QPS=20 INJECT=loop 实时造数
 make agent Q="..."   运行一次 Agent
 make batch DT=2026-11-18   跑当天批处理并导出 ADS

@@ -182,6 +182,9 @@ flowchart LR
 - **做什么**：`profiles.py` 定义 3 个 feature 的步数、token、延迟、失败率分布；`anomalies.py` 实现 `loop`、`token-spike`、`fail-rate`、`retry-storm`、`dup-rate`、`late-rate`、`bad-rate`；增加 `backfill` 模式。
 - **产出**：完整模拟器、对应的 Makefile 参数。
 - **验收**：每个开关单独运行，在 Kafka 中能观察到对应的数据特征。
+- **结果（2026-12-18 完成）**：`make verify-t10` 10 项全部通过，单元测试 85 项通过。每个开关单独运行后从 Kafka 读回：loop 出现 50 次调用的 trace（正常最长 8）；token-spike 平均输入为 10.3 倍；fail-rate 失败率 29.7%（正常 2.8%）；retry-storm 重试占比 44.5%（正常 1.0%）；重复、延迟、损坏的条数都与模拟器统计一致，延迟消息实际晚 30.0 到 31.4 秒到达。
+- **实现说明**：T08 的 `run.py` 没有改动，新入口是 `simulator/cli.py`，`make sim-live` 已指向它。业务异常默认只作用于 `text_to_sql`，可用 `--inject-after`、`--inject-for` 限定时间段，便于先积累告警基线再注入。
+- **与原计划的差异**：`backfill` 用"平均每天事件数"（默认 2 万）控制数据量，不用 QPS：30 天 × 50 QPS 是 1.3 亿条，本机放不下。画像参数为人工设定，没有用 BurstGPT 等公开 trace 校准。
 
 #### T11 去重与乱序验证 `P1 · 0.5 天 · T09, T10`
 - **做什么**：用 `--dup-rate 0.05` 和 `--late-rate 0.05 --late-sec 30` 运行，验证 DWD 去重和 watermark 行为；学习并记录 checkpoint、主键表合并、bucket 的作用。
@@ -381,7 +384,7 @@ git push         # 推送当天进度
 | T07 | Flink 源表与 ODS | P0 | 1 | ✅ |
 | T08 | 最小模拟器 + DWD | P0 | 1 | ✅ |
 | T09 | 价格维表与成本计算 | P0 | 1 | ✅ |
-| T10 | 模拟器多 feature 与异常注入 | P1 | 1 | ⬜ |
+| T10 | 模拟器多 feature 与异常注入 | P1 | 1 | ✅ |
 | T11 | 去重与乱序验证 | P1 | 0.5 | ⬜ |
 | T12 | 分钟级聚合 | P0 | 1 | ⬜ |
 | T13 | 告警规则 | P0 | 1 | ⬜ |
