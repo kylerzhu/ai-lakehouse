@@ -1,0 +1,15 @@
+# 模型价格，单位：美元 / 百万 token。修改后执行 make init-prices。
+# effective_to 为空表示当前价格；区间左闭右开。2026-01-01 只是本项目数据的起点，不是厂商的实际生效日。
+# 2026-12-18 核对来源：
+#   deepseek-flash / deepseek-v4-pro  https://api-docs.deepseek.com/quick_start/pricing/
+#       取谷时价；峰时（工作日 UTC 01:00-04:00、06:00-10:00）为两倍，本表不区分，峰时成本会被低估
+#   gpt-4o-mini                       https://developers.openai.com/api/docs/models/gpt-4o-mini
+#   qwen-plus                         https://www.alibabacloud.com/help/en/model-studio/qwen-plus
+#       国际站（新加坡）、输入不超过 256K、非思考模式；cached 为隐式缓存价
+#   deepseek-chat                     官方价目表已不再列出此模型名；这里是 V3.2 时期的参考价，未经现行页面核对，只用于模拟数据
+model,effective_from,effective_to,input_price,cached_price,output_price
+deepseek-flash,2026-01-01,,0.15,0.003,0.60
+deepseek-v4-pro,2026-01-01,,0.66,0.022,1.98
+gpt-4o-mini,2026-01-01,,0.15,0.075,0.60
+qwen-plus,2026-01-01,,0.40,0.08,1.20
+deepseek-chat,2026-01-01,,0.28,0.028,0.42

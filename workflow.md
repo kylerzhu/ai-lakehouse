@@ -174,6 +174,9 @@ flowchart LR
 - **做什么**：建立 `dim_model_price_hist` 与 `dim_model_price_current`，写入初始价格；清洗视图 `v_call_enriched` 通过 lookup join 计算 `cost_usd`。
 - **产出**：`infra/flink/sql/01_dim.sql`、价格初始化脚本、更新后的 DWD 写入逻辑。
 - **验收**：抽 5 条 DWD 记录手工核算成本，结果一致；未知模型的成本为 NULL 而不是报错。
+- **结果（2026-12-18 完成）**：`make verify-t09` 5 项全部通过：5 个模型各一条随机 token 数的事件，DWD 成本与用 Python Decimal 独立核算的结果 8 位小数完全一致；未知模型的成本为 NULL，作业不中断；作业运行中新增一个模型的价格，不重启就能用上。
+- **实现说明**：① 价格的唯一来源是 `infra/prices.csv`（附核对日期和官方来源），`make init-prices` 校验后同步到两张维表，改价后重新执行即可。② 工具调用成本记为 0，所以 `cost_usd` 为 NULL 只表示价格缺失。③ 用 upsert + DELETE 同步，不用 INSERT OVERWRITE：Paimon 流式读取默认跳过 OVERWRITE 产生的变更，运行中的作业会读不到新价格。
+- **已知限制**：DeepSeek 现在分峰谷时段计价，价格表取谷时价，峰时成本会被低估（峰时为两倍）。`deepseek-chat` 已不在官方价目表中，只作为模拟数据的参考价保留；T21 的真实 Agent 要改用 `deepseek-flash`。
 
 #### T10 模拟器扩展：多 feature 与异常注入 `P1 · 1 天 · T08`
 - **做什么**：`profiles.py` 定义 3 个 feature 的步数、token、延迟、失败率分布；`anomalies.py` 实现 `loop`、`token-spike`、`fail-rate`、`retry-storm`、`dup-rate`、`late-rate`、`bad-rate`；增加 `backfill` 模式。
@@ -377,7 +380,7 @@ git push         # 推送当天进度
 | T06 | 事件 schema 与 producer | P0 | 1 | ✅ |
 | T07 | Flink 源表与 ODS | P0 | 1 | ✅ |
 | T08 | 最小模拟器 + DWD | P0 | 1 | ✅ |
-| T09 | 价格维表与成本计算 | P0 | 1 | ⬜ |
+| T09 | 价格维表与成本计算 | P0 | 1 | ✅ |
 | T10 | 模拟器多 feature 与异常注入 | P1 | 1 | ⬜ |
 | T11 | 去重与乱序验证 | P1 | 0.5 | ⬜ |
 | T12 | 分钟级聚合 | P0 | 1 | ⬜ |
