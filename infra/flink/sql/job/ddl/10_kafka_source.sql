@@ -1,0 +1,41 @@
+-- Kafka 源表，字段与 src/llmobs/instrumentation/schema.py 一致。
+CREATE TEMPORARY TABLE kafka_llm_call (
+  schema_version INT,
+  trace_id       STRING,
+  span_id        STRING,
+  parent_span_id STRING,
+  span_type      STRING,
+  ts_start       TIMESTAMP_LTZ(3),
+  ts_end         TIMESTAMP_LTZ(3),
+  latency_ms     INT,
+  feature        STRING,
+  `model`        STRING,
+  prompt_version STRING,
+  tool_name      STRING,
+  input_tokens   INT,
+  output_tokens  INT,
+  cached_tokens  INT,
+  status         STRING,
+  error_type     STRING,
+  attempt        INT,
+  retry_count    INT,
+  cache_hit      BOOLEAN,
+  prompt_hash    STRING,
+  user_id_hash   STRING,
+  env            STRING,
+  source         STRING,
+  kafka_partition INT METADATA FROM 'partition' VIRTUAL,
+  kafka_offset    BIGINT METADATA FROM 'offset' VIRTUAL,
+  proc_time AS PROCTIME(),                                -- 维表 lookup join 需要
+  WATERMARK FOR ts_end AS ts_end - INTERVAL '30' SECOND   -- 容忍 30 秒乱序
+) WITH (
+  'connector' = 'kafka',
+  'topic' = 'llm.calls.raw',
+  'properties.bootstrap.servers' = 'kafka:9092',
+  'properties.group.id' = 'flink-llm-obs',
+  'scan.startup.mode' = 'group-offsets',
+  'properties.auto.offset.reset' = 'earliest',
+  'format' = 'json',
+  'json.ignore-parse-errors' = 'true',
+  'json.timestamp-format.standard' = 'ISO-8601'
+);

@@ -156,6 +156,9 @@ flowchart LR
 - **做什么**：Kafka 源表（含 `proc_time` 和 30 秒 watermark），ODS append 表，作业提交脚本（`envsubst` 替换占位符）。
 - **产出**：`infra/flink/sql/02_ods_dwd.sql`（ODS 部分）、`infra/flink/submit.sh`、`make flink-submit`。
 - **验收**：用 `kafka-console-producer` 手工发几条 JSON，ODS 表中能查到。
+- **结果（2026-12-18 完成）**：`make verify-t07` 8 项全部通过：合法事件字段正确、跨天事件进入正确的 UTC 分区；缺字段和时间戳非法的事件原样保留；非 JSON 消息被跳过且作业不中断；发送 600 条消息的途中重新提交作业，ODS 恰好 600 行，没有重复的 Kafka 位点。
+- **与原计划的差异**：① 前面任务的代码已冻结，所以作业 SQL 不放在单个 `02_ods_dwd.sql`，而是拆到 `infra/flink/sql/job/ddl/` 和 `job/insert/`，`submit.sh` 按文件名顺序拼成一个作业，后续任务只加文件。② 新命令放在 `mk/*.mk`，由 `GNUmakefile` 加载（GNU make 优先读取它，它再 include 原来的 `Makefile`），`Makefile` 没有改动。③ ODS 增加 `kafka_partition`、`kafka_offset`、`ingest_time` 三列。
+- **解决的问题**：① `model` 在 Flink 1.20 是保留字，要加反引号。② `ts_end` 是事件时间列，直接写入 sink 时遇到 NULL 会空指针，导致作业反复重启，`CAST` 成普通列后解决。③ `flink stop/cancel` 命令与 Hadoop 预打包 jar 里的旧版 commons-cli 冲突，改用 REST API。④ Flink 向 Kafka 提交位点是异步的，停止作业时可能没写成功，新作业会从头重读、ODS 出现重复；改为提交前用 ODS 中的最大位点 + 1 重设消费组。
 
 #### T08 最小模拟器 + DWD 入湖 `P0 · 1 天 · T06, T07`
 - **做什么**：最小版模拟器，只有 1 个 feature、固定步数、正常数据，按 trace 结构生成事件并通过 `emit()` 发送；Flink 写入 DWD 主键表（此时成本字段可以先为 NULL）。
@@ -370,7 +373,7 @@ git push         # 推送当天进度
 | T04 | Paimon 冒烟测试 | P0 | 0.5 | ✅ |
 | T05 | Python 项目骨架 | P0 | 0.5 | ✅ |
 | T06 | 事件 schema 与 producer | P0 | 1 | ✅ |
-| T07 | Flink 源表与 ODS | P0 | 1 | ⬜ |
+| T07 | Flink 源表与 ODS | P0 | 1 | ✅ |
 | T08 | 最小模拟器 + DWD | P0 | 1 | ⬜ |
 | T09 | 价格维表与成本计算 | P0 | 1 | ⬜ |
 | T10 | 模拟器多 feature 与异常注入 | P1 | 1 | ⬜ |

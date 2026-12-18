@@ -389,6 +389,8 @@ CREATE TABLE IF NOT EXISTS paimon.ops.dim_model_price_current (
 
 ### 7.2 Kafka 源表与清洗视图（`02_ods_dwd.sql`）
 
+> 实际文件布局（T07 起）：作业 SQL 拆在 `infra/flink/sql/job/ddl/*.sql` 与 `job/insert/*.sql`，`infra/flink/submit.sh` 按文件名顺序拼成一个 STATEMENT SET。已验收的文件不再修改，新任务只新增文件；下文的 `01_dim.sql`、`02_ods_dwd.sql`、`03_dws_alert.sql` 是设计示意。重新提交作业时，Kafka 续读位点取自 ODS 的 `kafka_partition` / `kafka_offset`，不依赖 Flink 异步提交的消费组位点。
+
 ```sql
 CREATE TEMPORARY TABLE kafka_llm_call (
   schema_version INT, trace_id STRING, span_id STRING, parent_span_id STRING, span_type STRING,

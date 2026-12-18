@@ -1,0 +1,32 @@
+-- ODS：事件原样入湖，append 表，不去重、不过滤（无法解析成 JSON 的消息除外）。
+-- (kafka_partition, kafka_offset) 唯一定位一条 Kafka 消息，可用来核对是否不重不漏。
+CREATE TABLE IF NOT EXISTS paimon.ops.ods_llm_call (
+  dt             STRING,
+  schema_version INT,
+  trace_id       STRING,
+  span_id        STRING,
+  parent_span_id STRING,
+  span_type      STRING,
+  ts_start       TIMESTAMP_LTZ(3),
+  ts_end         TIMESTAMP_LTZ(3),
+  latency_ms     INT,
+  feature        STRING,
+  `model`        STRING,
+  prompt_version STRING,
+  tool_name      STRING,
+  input_tokens   INT,
+  output_tokens  INT,
+  cached_tokens  INT,
+  status         STRING,
+  error_type     STRING,
+  attempt        INT,
+  retry_count    INT,
+  cache_hit      BOOLEAN,
+  prompt_hash    STRING,
+  user_id_hash   STRING,
+  env            STRING,
+  source         STRING,
+  kafka_partition INT,
+  kafka_offset    BIGINT,
+  ingest_time     TIMESTAMP_LTZ(3)
+) PARTITIONED BY (dt);
