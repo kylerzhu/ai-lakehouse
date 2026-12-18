@@ -270,6 +270,10 @@ flowchart LR
 - **做什么**：`context.py`（contextvars）、`client.py`（关闭 SDK 重试、自行重试、每次尝试一个 span、捕获所有异常）、`tools.py`（`@traced_tool`、`@traced_retrieval`）、抽样 payload 发送。
 - **产出**：`instrumentation/` 完整模块与单元测试。
 - **验收**：单元测试覆盖：异常时仍发事件；重试 2 次产生 3 个 span 且 `attempt` 递增；嵌套工具调用的 `parent_span_id` 正确；Kafka 停止时业务调用正常返回（验证清单第 7 项）。
+- **结果**：`make verify-t20` 7 项全部通过。用本地模拟接口走真实 SDK、Kafka 和 Flink：两次 429 后成功得到 3 个 span，`attempt` 为 1、2、3，parent 关系和成本正确；停掉 Kafka 后同样的业务耗时 0.15 秒（正常时 0.18 秒）；恢复 Kafka 后实时作业自动恢复，新事件入湖。
+- **依赖**：新增 `openai`。3.x 版本的 SDK 底层是 `httpx2` 而不是 `httpx`，单元测试里模拟响应要用 `httpx2.MockTransport`。
+- **未覆盖**：payload 已发送到 `llm.calls.payload`，但 workflow 中没有把它写入 `dwd_llm_payload` 的任务。
+- **已知问题（原因未找到）**：首次验收时，Kafka 恢复后的一次 DWD 查询卡在 Paimon 读 parquet 的异步读取上，300 秒后超时失败。数据没有丢失，日志中没有内存溢出。之后同一查询连续执行 25 次（单次 7 到 22 秒）都正常，验收重跑也通过。如果再次出现，先保存 TaskManager 的线程堆栈再重启。
 
 #### T21 text-to-SQL Agent `P1 · 1 天 · T20`
 - **做什么**：从 Spider 或 BIRD 选 2 到 3 个 SQLite 数据库；实现 `list_tables`、`describe_table`、`run_sql`（只读）三个工具；function calling 循环，最多 6 步；提示词 `v1.md`。
@@ -422,7 +426,7 @@ git push         # 推送当天进度
 | T17 | 天级精确汇总 | P1 | 0.5 | ✅ |
 | T18 | 导出 ADS | P0 | 0.5 | ✅ |
 | T19 | 历史成本重算 | P1 | 0.5 | ✅ |
-| T20 | 完整埋点封装 | P1 | 1 | ⬜ |
+| T20 | 完整埋点封装 | P1 | 1 | ✅ |
 | T21 | text-to-SQL Agent | P1 | 1 | ⬜ |
 | T22 | 评测集准备 | P1 | 0.5 | ⬜ |
 | T23 | 评测执行 | P1 | 1 | ⬜ |

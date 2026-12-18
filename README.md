@@ -208,7 +208,7 @@ workflow.md            任务拆分、优先级、依赖关系与进度
 ## 路线图
 
 - [x] **Phase 0 · 环境**：Docker Compose 跑通 Kafka、Flink、Spark、PostgreSQL，Flink 与 Spark 读写同一张 Paimon 表（`make smoke`）
-- [ ] **Phase 1 · 埋点与造数**：客户端封装、工具装饰器、模拟器与异常注入
+- [x] **Phase 1 · 埋点与造数**：客户端封装、工具装饰器、模拟器与异常注入
 - [x] **Phase 2 · 实时链路**：Kafka → Flink → Paimon ODS/DWD，分钟级聚合
 - [x] **Phase 3 · 告警**：成本突增、失败率、重试风暴、延迟劣化四条规则
 - [ ] **Phase 4 · Agent、批处理与评测**：text-to-SQL Agent，trace 汇总，版本回归 diff
@@ -224,7 +224,7 @@ workflow.md            任务拆分、优先级、依赖关系与进度
 | 人为制造死循环（一个 trace 50 次调用），成本告警触发 | ✅ `make verify-t14`（30% 的任务死循环，91 秒告警） |
 | Flink 重启后从 checkpoint 恢复，不重不漏 | ⬜ |
 | 批处理重跑同一天，结果幂等 | ✅ `make verify-t18` |
-| Kafka 不可用时 Agent 仍正常返回 | ⬜ |
+| Kafka 不可用时 Agent 仍正常返回 | ✅ |
 
 ## 实测结果
 
