@@ -442,6 +442,7 @@ CREATE TABLE IF NOT EXISTS paimon.ops.dwd_llm_call (
   input_tokens INT, output_tokens INT, cached_tokens INT, billable_tokens INT,
   cost_usd DECIMAL(14,8),
   status STRING, error_type STRING, attempt INT, retry_count INT, cache_hit BOOLEAN,
+  prompt_hash STRING, user_id_hash STRING,                                -- T08 增加
   env STRING, source STRING,
   PRIMARY KEY (dt, span_id) NOT ENFORCED
 ) PARTITIONED BY (dt) WITH (

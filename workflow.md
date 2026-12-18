@@ -164,6 +164,8 @@ flowchart LR
 - **做什么**：最小版模拟器，只有 1 个 feature、固定步数、正常数据，按 trace 结构生成事件并通过 `emit()` 发送；Flink 写入 DWD 主键表（此时成本字段可以先为 NULL）。
 - **产出**：`simulator/run.py`（`live` 模式）、DWD 建表和写入 SQL、`make sim-live`。
 - **验收**：模拟器运行 5 分钟，DWD 行数持续增长；用 `trace_id` 查询能看到完整的 span 树，parent 关系正确。
+- **结果（2026-12-18 完成）**：`make verify-t08` 5 项全部通过：模拟器以 20 QPS 连续运行 5 分钟，发送 6000 条事件（1200 个 trace），期间 DWD 行数每次采样都在增长，结束后恰好 6000 行、1200 个 trace；每个 trace 都有 5 个 span 和 1 个根，4800 个非根 span 都能找到更早结束的父 llm span。作业的 13 次 checkpoint 全部成功，没有异常；常驻容器合计约 1.5GB。T07 验收作为回归重跑，仍全部通过。
+- **实现说明**：模拟器在每个事件的 `ts_end` 到达时才发送，与真实埋点一致；`--run-id` 写进 trace_id 前缀，验收时只查本次数据。DWD 比设计多了 `prompt_hash`、`user_id_hash` 两列（T34 要用，避免以后重建表），`write-buffer-size` 从默认 256MB 降到 32MB。
 - **🏁 M1 完成：最小端到端链路打通。** 建议在这里提交一次，并在 README 路线图勾选 Phase 0。
 
 ### M2 实时价值
@@ -374,7 +376,7 @@ git push         # 推送当天进度
 | T05 | Python 项目骨架 | P0 | 0.5 | ✅ |
 | T06 | 事件 schema 与 producer | P0 | 1 | ✅ |
 | T07 | Flink 源表与 ODS | P0 | 1 | ✅ |
-| T08 | 最小模拟器 + DWD | P0 | 1 | ⬜ |
+| T08 | 最小模拟器 + DWD | P0 | 1 | ✅ |
 | T09 | 价格维表与成本计算 | P0 | 1 | ⬜ |
 | T10 | 模拟器多 feature 与异常注入 | P1 | 1 | ⬜ |
 | T11 | 去重与乱序验证 | P1 | 0.5 | ⬜ |
