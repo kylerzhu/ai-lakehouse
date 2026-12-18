@@ -315,6 +315,8 @@ flowchart LR
 - **做什么**：`judge.py` 对最终回答打 1 到 5 分；人工标注 50 条；计算一致率（分差 ≤1 的比例或 Cohen's kappa）。
 - **产出**：`eval/judge.py`、`judge_calibration` 表、一致率报告。
 - **验收**：一致率有明确数字；低于 0.7 时报告中注明 judge 结论不采信。
+- **进度**：judge 已用 `deepseek-v4-pro` 给两个版本打分（v1 平均 3.81，v2 平均 4.02），标注页由 `make label-page` 生成。等待 50 题人工评分，之后执行 `make calibrate` 得到一致率，在此之前 judge 分数不作为结论。
+- **采信标准（标注前确定）**：分差不超过 1 的比例和二次加权 kappa 都不低于 0.7。
 
 #### T26 离线评测 × 线上指标 `P1 · 0.5 天 · T17, T24`
 - **做什么**：`ads_eval_vs_online`：按 `prompt_version` 关联 `eval_run` 与 `dws_llm_feature_1d`。需要让两个版本的 Agent 都产生一定量的线上数据（可以用评测外的问题跑一批）。
@@ -447,7 +449,7 @@ git push         # 推送当天进度
 | T22 | 评测集准备 | P1 | 0.5 | ✅ |
 | T23 | 评测执行 | P1 | 1 | ✅ |
 | T24 | 版本回归 diff | P1 | 0.5 | ✅ |
-| T25 | judge 与校准 | P2 | 1 | ⬜ |
+| T25 | judge 与校准 | P2 | 1 | 🟡 |
 | T26 | 离线 × 线上关联 | P1 | 0.5 | ⬜ |
 | T27 | Streamlit 看板 | P1 | 1 | ⬜ |
 | T28 | 实测与压测 | P2 | 0.5 | ⬜ |

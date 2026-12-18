@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>回答评分表</title>
+<meta name="claude:search" content="逐题给数据问答的回答打 1 到 5 分的标注页。每屏显示问题、标准结果和待评分的回答，点分数后自动进入下一题，最后复制全部结果。白底、天蓝色顶栏。也可称为人工标注表、评分问卷。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--sky:light-dark(#4fb3e8,#17486b);--on:light-dark(#10223a,#fff);--soft:light-dark(#eaf6fd,#13263c);--line:light-dark(#bcd9ea,#2b4765);--hot:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+header,main{padding-inline:max(5vw,16px)}
+header{background:var(--sky);color:var(--on);padding-block:20px}
+header>*,main>*{max-width:860px;margin-inline:auto}
+h1{font:600 32px/1.05 Outfit,"PingFang SC",sans-serif;margin-block:0 6px}
+h2{font:600 15px/1.4 Inter,"PingFang SC",sans-serif;margin-block:22px 6px}
+p{margin-block:0}
+#bar{height:8px;background:light-dark(#ffffff80,#ffffff30);margin-top:14px}#bar i{display:block;height:100%;width:0;background:var(--hot)}
+#q{font-size:20px;line-height:1.4;font-weight:600;margin-top:24px}
+#hint{margin-top:8px}#a{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:14px}
+.scroll{overflow:auto;max-height:300px;border:1px solid var(--line)}
+table{border-collapse:collapse;font-size:14px;width:100%}td,th{padding:6px 10px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}th{background:var(--soft)}
+button{font:600 16px/1.3 Inter,"PingFang SC",sans-serif;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+#s{display:grid;gap:8px;margin-top:8px}#s button{display:flex;gap:12px;text-align:start;font-weight:400}#s b{font:600 20px/1.2 Outfit;width:1em;flex:none}
+#s button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#10223a}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-block:20px}#copy{background:var(--sky);color:var(--on);border-color:var(--sky)}
+#msg{min-height:1.6em}#raw{width:100%;font:14px/1.4 ui-monospace,monospace;height:120px;margin-block:8px 40px}
+</style></head><body>
+<header><h1>回答评分表</h1><p id="n" aria-live="polite"></p><div id="bar"><i></i></div></header>
+<main>
+<p id="q"></p><p id="hint"></p>
+<h2>标准结果</h2><div class="scroll"><table id="t"></table></div>
+<h2>待评分的回答</h2><p id="a"></p>
+<h2>与标准结果相比，这个回答有多正确？（也可以按键盘 1 到 5）</h2><div id="s"></div>
+<nav><button id="prev">上一题</button><button id="next">下一题</button><button id="todo">跳到未评分的题</button><button id="copy">复制结果</button></nav>
+<p id="msg" role="status"></p><textarea id="raw" readonly hidden aria-label="评分结果"></textarea>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>{
+const $=i=>document.getElementById(i),D=JSON.parse($('data').textContent),L=D.items,KEY='label:'+D.run_id;
+const R=[[5,'完全正确，信息齐全，没有错误'],[4,'核心答案正确，漏了次要信息或有不影响结论的小错'],[3,'部分正确，要求的内容有一部分缺失或错误'],[2,'大部分错误，只有少量相符'],[1,'完全错误，或没有回答问题']];
+let S={i:0,scores:{}};try{S=JSON.parse(localStorage.getItem(KEY))||S}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const row=(tag,cells)=>{const r=document.createElement('tr');for(const c of cells){const e=document.createElement(tag);e.textContent=c;r.append(e)}return r};
+for(const [v,text] of R){const b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('span');b.id='s'+v;n.textContent=v;t.textContent=text;b.append(n,t);b.onclick=()=>score(v);$('s').append(b)}
+const count=()=>L.filter(x=>S.scores[x.id]).length;
+function draw(){const x=L[S.i],done=count();$('n').textContent=`第 ${S.i+1} 题，共 ${L.length} 题。已评分 ${done} 题`;$('bar').firstChild.style.width=done/L.length*100+'%';
+$('q').textContent=x.question;$('hint').textContent=x.hint?'题目附带的提示：'+x.hint:'';$('a').textContent=x.answer;
+$('t').replaceChildren(row('th',x.columns),...x.rows.map(r=>row('td',r)));
+for(const [v] of R)$('s'+v).setAttribute('aria-pressed',S.scores[x.id]===v);
+$('prev').disabled=S.i===0;$('next').disabled=S.i===L.length-1;$('todo').disabled=done===L.length;save()}
+function go(i){S.i=Math.max(0,Math.min(L.length-1,i));draw();scrollTo(0,0)}
+function score(v){S.scores[L[S.i].id]=v;if(count()===L.length){draw();$('msg').textContent='全部评完，请点“复制结果”，把内容发到对话里。'}else if(S.i<L.length-1)go(S.i+1);else draw()}
+$('prev').onclick=()=>go(S.i-1);$('next').onclick=()=>go(S.i+1);$('todo').onclick=()=>go(L.findIndex(x=>!S.scores[x.id]));
+$('copy').onclick=async()=>{const text=JSON.stringify({run_id:D.run_id,scores:S.scores});$('raw').hidden=false;$('raw').value=text;const left=L.length-count(),tail=left?`还有 ${left} 题没有评分。`:'';
+try{await navigator.clipboard.writeText(text);$('msg').textContent='已复制，请发到对话里。'+tail}catch{$('raw').select();$('msg').textContent='浏览器不允许自动复制，请手动复制下面的内容。'+tail}};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.id==='raw')return;if(/^[1-5]$/.test(e.key))score(+e.key);else if(e.key==='ArrowLeft')go(S.i-1);else if(e.key==='ArrowRight')go(S.i+1)});
+draw()}
+</script></body></html>
