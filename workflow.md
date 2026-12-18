@@ -290,6 +290,9 @@ flowchart LR
 - **做什么**：从 Spider / BIRD 中抽取与 T21 数据库对应的 100 到 200 条问题和标准 SQL，统一为 JSONL；另选 50 条留作人工标注。
 - **产出**：`data/eval/testset_v1.jsonl`（不入库，在 README 中说明获取方式）、数据准备脚本。
 - **验收**：每条的标准 SQL 都能在对应数据库上执行成功。
+- **结果**：`make verify-t22` 5 项全部通过。共 150 题，三个数据库各 50 题（BIRD dev 的 simple 20 题、moderate 15 题，修订版 mini-dev 15 题），标准 SQL 全部可执行且结果非空；重复生成逐字节相同。人工标注子集 50 题在 `label_v1.jsonl`，标注在 T25 进行。
+- **获取方式**：把 [dev.zip](https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip)（346 MB）和 [mini_dev_sqlite.jsonl](https://huggingface.co/datasets/birdsql/bird_mini_dev/resolve/main/data/mini_dev_sqlite.jsonl)（0.5 MB）下载到 `data/raw/bird/`，再执行 `make prepare-db`、`make testset`。数据授权为 CC BY-SA 4.0，不入库。`testset_v1.jsonl` 的 sha256 以 `b7cb2034` 开头，可用来确认是同一份。
+- **抽题限制**：排除了标准结果超过 50 行的题（抽题时遇到 3 道）。
 
 #### T23 评测执行 `P1 · 1 天 · T21, T22`
 - **做什么**：`run_eval.py` 对指定 prompt_version 跑测试集，计算 SQL 可执行率、结果一致率、步数、成本；写入 `eval_run`、`eval_case`（含 `trace_id`）。
@@ -434,7 +437,7 @@ git push         # 推送当天进度
 | T19 | 历史成本重算 | P1 | 0.5 | ✅ |
 | T20 | 完整埋点封装 | P1 | 1 | ✅ |
 | T21 | text-to-SQL Agent | P1 | 1 | ✅ |
-| T22 | 评测集准备 | P1 | 0.5 | ⬜ |
+| T22 | 评测集准备 | P1 | 0.5 | ✅ |
 | T23 | 评测执行 | P1 | 1 | ⬜ |
 | T24 | 版本回归 diff | P1 | 0.5 | ⬜ |
 | T25 | judge 与校准 | P2 | 1 | ⬜ |
